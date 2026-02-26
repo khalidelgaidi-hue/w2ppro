@@ -9,33 +9,51 @@ export default function SettingKonsumtion() {
   /* ----------------------------------------------------
      1) Hämta apparater från backend vid start
   ---------------------------------------------------- */
-  useEffect(() => {
+  const loadAppliances = () => {
     fetch("http://localhost:3000/api/appliances")
       .then(res => res.json())
       .then(data => setAppliances(data))
       .catch(err => console.error("Kunde inte hämta apparater:", err));
+  };
+
+  useEffect(() => {
+    loadAppliances();
   }, []);
 
   /* ----------------------------------------------------
-     2) Autosave till backend när apparater ändras
+     2) Toggle – DELETE + CREATE istället för PUT
   ---------------------------------------------------- */
-  useEffect(() => {
-    if (appliances.length === 0) return; // undvik autosave innan första hämtningen
+  const toggleAppliance = (appliance) => {
+    const newActive = !appliance.active;
 
-    fetch("http://localhost:3000/api/appliances", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(appliances),
-    }).catch(err => console.error("Kunde inte spara apparater:", err));
-  }, [appliances]);
+    // 1. DELETE
+    fetch(`http://localhost:3000/api/appliances/${appliance.id}`, {
+      method: "DELETE",
+    })
+      .then(() => {
+        // 2. CREATE (POST)
+        return fetch("http://localhost:3000/api/appliances", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: appliance.name,
+            watt: appliance.watt,
+            active: newActive,
+            alwaysOn: appliance.alwaysOn,
+          }),
+        });
+      })
+      .then(() => loadAppliances())
+      .catch(err => console.error("Kunde inte toggla apparat:", err));
+  };
 
   /* ----------------------------------------------------
-     Toggle-funktion (samma som du hade)
+     3) Toggle för bil (lokalt, ingen backend)
   ---------------------------------------------------- */
-  const toggle = (listSetter, id) => {
-    listSetter(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, active: !item.active } : item
+  const toggleCar = (id) => {
+    setCars(prev =>
+      prev.map(c =>
+        c.id === id ? { ...c, active: !c.active } : c
       )
     );
   };
@@ -62,12 +80,11 @@ export default function SettingKonsumtion() {
           >
             <span>{a.name} – {a.watt} W</span>
 
-            {/* ⭐ Dina switchar */}
             <label className="switch">
               <input
                 type="checkbox"
                 checked={a.active}
-                onChange={() => toggle(setAppliances, a.id)}
+                onChange={() => toggleAppliance(a)}
               />
               <span className="slider"></span>
             </label>
@@ -97,7 +114,7 @@ export default function SettingKonsumtion() {
               <input
                 type="checkbox"
                 checked={c.active}
-                onChange={() => toggle(setCars, c.id)}
+                onChange={() => toggleCar(c.id)}
               />
               <span className="slider"></span>
             </label>
@@ -105,7 +122,7 @@ export default function SettingKonsumtion() {
         ))}
       </ul>
 
-      {/* ⭐ Switch-styling (oförändrad) */}
+      {/* ⭐ Switch-styling */}
       <style>{`
         .switch {
           position: relative;

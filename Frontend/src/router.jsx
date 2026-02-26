@@ -8,30 +8,43 @@ import Elpris from "./pages/Elpris";
 import Produktion from "./pages/Produktion";
 import Konsumtion from "./pages/Konsumtion";
 import Rekommendationer from "./pages/Rekommendationer";
+
 import Settings from "./pages/Settings";
+import SettingsHome from "./pages/SettingsHome";
 import SettingsProduktion from "./pages/SettingsProduktion";
-import SettingsKonsumtion from "./pages/SettingsKonsumtion"; // skapa denna om du inte har den
+import SettingsKonsumtion from "./pages/SettingsKonsumtion";
+
+import Appliances from "./pages/Appliances";
+import AddAppliance from "./pages/AddAppliance";
 
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <Login />, // Ingen navbar på login
+    element: <Login />,
   },
   {
-    element: <MainLayout />, // Navbar på alla andra sidor
+    element: <MainLayout />,
     children: [
-      { index: true, element: <Dashboard /> }, // startsida efter login
+      { index: true, element: <Dashboard /> },
       { path: "elpris", element: <Elpris /> },
       { path: "produktion", element: <Produktion /> },
       { path: "konsumtion", element: <Konsumtion /> },
       { path: "rekommendationer", element: <Rekommendationer /> },
 
-      // SETTINGS
-      { path: "settings", element: <Settings /> },
+      // ⭐ SETTINGS MED INDEX-ROUTE
+      {
+        path: "settings",
+        element: <Settings />,
+        children: [
+          { index: true, element: <SettingsHome /> }, // ← KNAPPARNA
+          { path: "produktion", element: <SettingsProduktion /> },
+          { path: "konsumtion", element: <SettingsKonsumtion /> },
 
-      // ⭐ DINA SAKNADE ROUTES
-      { path: "settings/produktion", element: <SettingsProduktion /> },
-      { path: "settings/konsumtion", element: <SettingsKonsumtion /> },
+          // ⭐ APPLIANCES
+          { path: "appliances", element: <Appliances /> },
+          { path: "appliances/add", element: <AddAppliance /> },
+        ],
+      },
     ],
   },
 ]);

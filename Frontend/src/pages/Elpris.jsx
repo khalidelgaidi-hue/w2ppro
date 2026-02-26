@@ -17,7 +17,9 @@ export default function Elpris() {
 
   const fetchPrices = async () => {
     try {
-      const res = await fetch(`http://localhost:3000/api/prices?area=${area}`);
+      // ⭐ KORREKT BACKEND-URL
+      const res = await fetch(`/api/prices?area=${area}`);
+
       const json = await res.json();
 
       if (!json || !json.prices || json.prices.length === 0) {

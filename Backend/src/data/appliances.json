@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1772113432878,
+    "name": "Volvo XC90",
+    "watt": 800,
+    "active": true,
+    "alwaysOn": false
+  },
+  {
+    "id": 1772113479404,
+    "name": "värmepump",
+    "watt": 500,
+    "active": true,
+    "alwaysOn": true
+  },
+  {
+    "id": 1772114174977,
+    "name": "spis",
+    "watt": 50,
+    "active": true,
+    "alwaysOn": false
+  },
+  {
+    "id": 1772114217306,
+    "name": "varmvatten",
+    "watt": 60,
+    "active": true,
+    "alwaysOn": true
+  },
+  {
+    "id": 1772122109577,
+    "name": "ugn",
+    "watt": 100,
+    "active": true,
+    "alwaysOn": false
+  }
+]

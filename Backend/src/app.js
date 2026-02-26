@@ -18,8 +18,8 @@ const orderRoutes = require('./app/orders/orders.routes');
 const userRoutes = require('./app/users/users.routes');
 const fileRoutes = require('./app/files/files.routes');
 const statusRoutes = require('./app/status/status.routes');
-const equipmentRoutes = require('./app/equipment/equipment.routes');
 const dbTestRoutes = require('./app/routes/dbTest.routes');
+const appliancesRoutes = require('./app/appliances/appliances.routes');
 
 // Initiera DB
 connectDatabase();
@@ -38,6 +38,8 @@ app.use(logger);
 // Routes
 app.use('/location', regionRoutes);
 app.use('/electricity', electricityRoutes);
+app.use('/api/appliances', appliancesRoutes);
+
 
 app.get('/api/version', (req, res) => {
   res.json({
@@ -53,7 +55,6 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/files', fileRoutes);
-app.use('/api/equipment', equipmentRoutes);
 
 // DB test
 app.use('/db-test', dbTestRoutes);

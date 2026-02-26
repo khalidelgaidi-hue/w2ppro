@@ -1,59 +1,82 @@
-const dayjs = require('dayjs');
-const {
-  fetchFromSweden,
-  fetchFromDenmark,
-  summarize
-} = require('../services/electricity.service');
+const axios = require("axios");
+const dayjs = require("dayjs");
 
-async function getPrices(req, res) {
+const BASE_SWE = "https://www.elprisetjustnu.se/api/v1/prices";
+const BASE_DK = "https://api.energidataservice.dk/dataset/Elspotprices";
+
+// -----------------------------
+// Hämta från Sverige (SE1–SE4)
+// -----------------------------
+async function fetchFromSweden(area) {
+  const today = dayjs().format("YYYY/MM-DD"); // Ex: 2025/02-25
+  const url = `${BASE_SWE}/${today}_${area}.json`;
+
   try {
-    const area = req.params.area?.toUpperCase();
-
-    const validAreas = ["SE1", "SE2", "SE3", "SE4", "DK1", "DK2"];
-    if (!validAreas.includes(area)) {
-      return res.status(400).json({ error: "Invalid area" });
-    }
-
-    // Datumformat: YYYY/MM-DD
-    const today = dayjs().format("YYYY/MM-DD");
-    const tomorrow = dayjs().add(1, "day").format("YYYY/MM-DD");
-
-    let todayData, tomorrowData;
-
-    if (area.startsWith("SE")) {
-      todayData = await fetchFromSweden(today, area);
-      tomorrowData = await fetchFromSweden(tomorrow, area);
-    } else {
-      todayData = await fetchFromDenmark(today, area);
-      tomorrowData = await fetchFromDenmark(tomorrow, area);
-    }
-
-    // Slå ihop today + tomorrow
-    const combined = [
-      ...(todayData || []),
-      ...(tomorrowData || [])
-    ];
-
-    // Transformera till frontend-format
-    const formatted = combined.map(item => {
-      const date = new Date(item.time_start);
-      const time = date.toLocaleTimeString("sv-SE", {
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-
-      return {
-        time,
-        price: Math.round(item.SEK_per_kWh * 100) // öre/kWh
-      };
-    });
-
-    return res.json(formatted);
-
+    const res = await axios.get(url);
+    return res.data;
   } catch (err) {
-    console.error("Electricity price error:", err);
-    return res.status(500).json({ error: "Failed to fetch electricity prices" });
+    console.error("❌ Sverige API-fel:", err.message);
+    return null;
   }
+}
+
+// -----------------------------
+// Hämta från Danmark (DK1, DK2)
+// -----------------------------
+async function fetchFromDenmark(area) {
+  const today = dayjs().format("YYYY-MM-DD");
+
+  const filter = encodeURIComponent(
+    JSON.stringify({ PriceArea: area, HourDK: today })
+  );
+
+  const url = `${BASE_DK}?filter=${filter}&limit=500`;
+
+  try {
+    const res = await axios.get(url);
+    if (!res.data?.records?.length) return null;
+
+    return res.data.records.map((r) => ({
+      SEK_per_kWh: r.SpotPriceDKK / 1000,
+      EUR_per_kWh: r.SpotPriceEUR / 1000,
+      time_start: r.HourDK,
+      time_end: dayjs(r.HourDK).add(1, "hour").toISOString(),
+    }));
+  } catch (err) {
+    console.error("❌ Danmark API-fel:", err.message);
+    return null;
+  }
+}
+
+// -----------------------------
+// Controller: getPrices
+// -----------------------------
+async function getPrices(req, res) {
+  const area = req.params.area;
+
+  if (!area) {
+    return res.status(400).json({ error: "Area saknas" });
+  }
+
+  let prices = null;
+
+  if (area.startsWith("SE")) {
+    prices = await fetchFromSweden(area);
+  } else if (area.startsWith("DK")) {
+    prices = await fetchFromDenmark(area);
+  } else {
+    return res.status(400).json({ error: "Ogiltigt område" });
+  }
+
+  if (!prices) {
+    return res.status(500).json({ error: "Kunde inte hämta elpriser" });
+  }
+
+  res.json({
+    area,
+    date: dayjs().format("YYYY-MM-DD"),
+    prices,
+  });
 }
 
 module.exports = { getPrices };

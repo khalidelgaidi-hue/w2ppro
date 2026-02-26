@@ -1,28 +1,30 @@
-const app = require('./app');
-const config = require('./core/config');
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
 
-const PORT = config.app.PORT;
+// Importera routes
+const electricityRoutes = require("./routes/electricity.routes");
+const smhiRoutes = require("./routes/smhi.routes");
 
-const server = app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+const app = express();
 
-// Hantera oväntade fel
-process.on('unhandledRejection', (err) => {
-  console.error('❌ Unhandled Promise Rejection:', err);
-  server.close(() => process.exit(1));
-});
+// Middleware
+app.use(cors());
+app.use(express.json());
 
-process.on('uncaughtException', (err) => {
-  console.error('❌ Uncaught Exception:', err);
-  server.close(() => process.exit(1));
-});
+// API-routes
+app.use("/api/electricity", electricityRoutes);
+app.use("/api", smhiRoutes);
 
-// Graceful shutdown (t.ex. vid Docker stop)
-process.on('SIGTERM', () => {
-  console.log('🛑 SIGTERM received, shutting down gracefully...');
-  server.close(() => {
-    console.log('🔌 Server closed');
-    process.exit(0);
+// Root-endpoint
+app.get("/", (req, res) => {
+  res.json({
+    message: "API is running. Use /api/electricity or /api/smhi-forecast"
   });
+});
+
+// Starta servern
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });

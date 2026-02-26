@@ -6,7 +6,14 @@ const cors = require("cors");
 const axios = require("axios");
 const path = require("path");
 
+// ⭐ KORRIGERAD SÖKVÄG
+const smhiRoutes = require("./src/routes/smhi.routes");
+
 const app = express();
+
+// Routers
+const appliancesRouter = require("./src/app/appliances/appliances.routes");
+app.use("/api", smhiRoutes);
 
 app.use(
   cors({
@@ -40,31 +47,10 @@ app.post("/api/production/settings", (req, res) => {
 });
 
 /* ----------------------------------------------------
-   APPARATER
+   APPARATER (ROUTER)
 ---------------------------------------------------- */
 
-let appliances = [
-  { id: 1, name: "Diskmaskin", watt: 1800, active: true, alwaysOn: false },
-  { id: 2, name: "Tvättmaskin", watt: 2000, active: true, alwaysOn: false },
-  { id: 3, name: "Torktumlare", watt: 2500, active: false, alwaysOn: false },
-  { id: 4, name: "Ugn", watt: 2500, active: false, alwaysOn: false },
-  { id: 5, name: "Mikrovågsugn", watt: 1200, active: false, alwaysOn: false },
-  { id: 6, name: "Kaffemaskin", watt: 900, active: true, alwaysOn: false },
-  { id: 7, name: "Laptop/Dator", watt: 150, active: true, alwaysOn: false },
-  { id: 8, name: "TV", watt: 120, active: true, alwaysOn: false },
-  { id: 9, name: "Kyl & Frys", watt: 150, active: true, alwaysOn: true },
-  { id: 10, name: "Router", watt: 10, active: true, alwaysOn: true },
-  { id: 11, name: "Värmepump", watt: 1200, active: true, alwaysOn: true },
-];
-
-app.get("/api/appliances", (req, res) => {
-  res.json(appliances);
-});
-
-app.post("/api/appliances", (req, res) => {
-  appliances = req.body;
-  res.json({ status: "saved" });
-});
+app.use("/api/appliances", appliancesRouter);
 
 /* ----------------------------------------------------
    KONSUMTION – DAGENS (DUMMY)
@@ -85,7 +71,7 @@ app.get("/api/consumption/today", (req, res) => {
 
 app.get("/api/consumption/now", (req, res) => {
   try {
-    const active = appliances.filter((a) => a.active);
+    const active = []; // Flyttas till appliances-modulen senare
     const alwaysOn = active.filter((a) => a.alwaysOn);
     const variable = active.filter((a) => !a.alwaysOn);
 
@@ -134,30 +120,7 @@ app.get("/api/smhi", async (req, res) => {
 });
 
 /* ----------------------------------------------------
-   SMHI-FORECAST (FAST POSITION)
----------------------------------------------------- */
-
-app.get("/api/smhi-forecast", async (req, res) => {
-  try {
-    const url =
-      "https://opendata-download-metfcst.smhi.se/api/category/pmp3g/version/2/geotype/point/lon/18.06/lat/59.33/data.json";
-
-    const response = await axios.get(url, { validateStatus: () => true });
-
-    if (!response.data || !response.data.timeSeries) {
-      console.warn("SMHI returnerade ogiltigt svar");
-      return res.json({ timeSeries: [] });
-    }
-
-    res.json(response.data);
-  } catch (err) {
-    console.error("SMHI-fel:", err.message);
-    res.json({ timeSeries: [] });
-  }
-});
-
-/* ----------------------------------------------------
-   ELPRISER – DATUMBASERAD FALLBACK (IDAG → IGÅR → CACHE)
+   ELPRISER
 ---------------------------------------------------- */
 
 let cachedPrices = {
@@ -201,21 +164,18 @@ app.get("/api/prices", async (req, res) => {
   const todayUrl = buildUrl(today, area);
   const yesterdayUrl = buildUrl(yesterday, area);
 
-  // 1) Försök hämta dagens priser
   let prices = await fetchPrices(todayUrl);
   if (prices) {
     cachedPrices = { timestamp: Date.now(), area, prices };
     return res.json({ status: "ok", source: "today", prices });
   }
 
-  // 2) Försök hämta gårdagens priser
   prices = await fetchPrices(yesterdayUrl);
   if (prices) {
     cachedPrices = { timestamp: Date.now(), area, prices };
     return res.json({ status: "ok", source: "yesterday", prices });
   }
 
-  // 3) Fallback till cache
   if (cachedPrices.prices.length > 0 && cachedPrices.area === area) {
     return res.json({
       status: "ok",
@@ -224,21 +184,10 @@ app.get("/api/prices", async (req, res) => {
     });
   }
 
-  // 4) Inget fungerar
   return res.json({
     status: "error",
     prices: [],
   });
-});
-
-/* ----------------------------------------------------
-   SPA FALLBACK
----------------------------------------------------- */
-
-app.use(express.static(path.join(__dirname, "dist")));
-
-app.use((req, res) => {
-  res.sendFile(path.join(__dirname, "dist", "index.html"));
 });
 
 /* ----------------------------------------------------
